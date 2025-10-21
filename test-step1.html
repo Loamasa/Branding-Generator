@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step 1 Tests - Security Utilities</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f9fafb;
+    }
+    h1 { color: #0F172A; }
+    .test {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .pass { color: #059669; font-weight: bold; }
+    .fail { color: #dc2626; font-weight: bold; }
+    pre {
+      background: #f3f4f6;
+      padding: 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    code { font-family: 'Courier New', monospace; }
+  </style>
+</head>
+<body>
+  <h1>STEP 1: Security Utilities Tests</h1>
+  <div id="results"></div>
+
+  <script type="module">
+    import { escapeHtml, trimCollapse, safeSetHTML } from './src/utils/textUtils.ts';
+
+    const resultsDiv = document.getElementById('results');
+    let allPassed = true;
+
+    function addTest(name, passed, details) {
+      const div = document.createElement('div');
+      div.className = 'test';
+      div.innerHTML = `
+        <h3>${name}</h3>
+        <div class="${passed ? 'pass' : 'fail'}">${passed ? '✓ PASS' : '✗ FAIL'}</div>
+        ${details}
+      `;
+      resultsDiv.appendChild(div);
+      if (!passed) allPassed = false;
+    }
+
+    // Test 1
+    const test1Input = '<script>alert(1)</script>';
+    const test1Expected = '&lt;script&gt;alert(1)&lt;/script&gt;';
+    const test1Result = escapeHtml(test1Input);
+    addTest(
+      'Test 1: escapeHtml with script tag',
+      test1Result === test1Expected,
+      `<pre>Input: "${test1Input}"
+Expected: "${test1Expected}"
+Result: "${test1Result}"</pre>`
+    );
+
+    // Test 2
+    const test2Input = 'Tom & Jerry "quotes"';
+    const test2Expected = 'Tom &amp; Jerry &quot;quotes&quot;';
+    const test2Result = escapeHtml(test2Input);
+    addTest(
+      'Test 2: escapeHtml with special characters',
+      test2Result === test2Expected,
+      `<pre>Input: "${test2Input}"
+Expected: "${test2Expected}"
+Result: "${test2Result}"</pre>`
+    );
+
+    // Test 3
+    const test3Input = '  hello   world  \n\n\n  test  ';
+    const test3Expected = 'hello world \n\n test';
+    const test3Result = trimCollapse(test3Input);
+    addTest(
+      'Test 3: trimCollapse with multiple spaces',
+      test3Result === test3Expected,
+      `<pre>Input: "${test3Input.replace(/\n/g, '\\n')}"
+Expected: "${test3Expected.replace(/\n/g, '\\n')}"
+Result: "${test3Result.replace(/\n/g, '\\n')}"</pre>`
+    );
+
+    // Test 4
+    const div = document.createElement('div');
+    const test4Input = "<p onclick='bad()'>text</p><script>bad()</script>";
+    safeSetHTML(div, test4Input);
+    const hasScript = div.querySelector('script') !== null;
+    const hasOnclick = div.querySelector('[onclick]') !== null;
+    const hasText = div.textContent?.includes('text') || false;
+    const test4Passed = !hasScript && !hasOnclick && hasText;
+    addTest(
+      'Test 4: safeSetHTML removes scripts and onclick',
+      test4Passed,
+      `<pre>Input: "${test4Input}"
+Script removed: ${!hasScript ? '✓' : '✗'}
+Onclick removed: ${!hasOnclick ? '✓' : '✗'}
+Text preserved: ${hasText ? '✓' : '✗'}</pre>`
+    );
+
+    // Summary
+    const summary = document.createElement('div');
+    summary.className = 'test';
+    summary.innerHTML = `<h2 class="${allPassed ? 'pass' : 'fail'}">
+      ${allPassed ? '✓ All Tests Passed!' : '✗ Some Tests Failed'}
+    </h2>`;
+    resultsDiv.appendChild(summary);
+  </script>
+</body>
+</html>
